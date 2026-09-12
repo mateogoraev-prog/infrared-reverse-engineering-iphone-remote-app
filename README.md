@@ -59,6 +59,24 @@ Bench verification used an Apple Studio Display camera (IR shows as faint purple
 and an Arduino with a KY-022 receiver for raw timing dumps, because "did it
 actually emit anything" is otherwise unanswerable.
 
+## The part that does not work well
+
+The app has an optional feature that photographs a physical remote and asks
+Gemini to find the buttons, so a learned code can be labelled without typing.
+Here is what the detector actually returned on a real photo:
+
+<p align="center">
+  <img src="docs/images/contact_sheet.jpg" width="440"
+       alt="A contact sheet of cropped image regions. Five show real remote-control button glyphs; nine are crops of wood grain from the desk surface.">
+  <br>
+  <em>Five real buttons. Nine crops of the desk.</em>
+</p>
+
+It finds the glyphs, but it also finds buttons in the timber the remote is
+sitting on, with no less confidence. Kept in because a contact sheet of the
+failure mode says more about where this sits than a hand-picked success case
+would, and because the rest of the app does not depend on it.
+
 ## Building it
 
 ```
