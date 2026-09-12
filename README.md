@@ -1,11 +1,12 @@
 # ELKSMART USB-C IR Blaster, reverse engineered
 
-A ¥876 USB-C infrared blaster ships with a vendor iOS app and no documentation.
-This is the protocol, worked out from scratch, and **IRDongleLab**: a replacement
-iOS app that learns a code from a physical remote and transmits it back.
+This is a USB-C infrared blaster that costs about 876 JPY. It comes with a
+vendor iOS app and no documentation. This repo contains the protocol, worked
+out from scratch, and **IRDongleLab**: a replacement iOS app that learns a code
+from a physical remote and sends it back out.
 
-**Status: solved end to end.** Learn and transmit both work from the custom app,
-including persistent named commands.
+**Status: working.** Learning and transmitting both work from the custom app,
+and learned commands can be saved with names.
 
 **→ [Read the full write-up](elksmart_ir_reverse_engineering.md)**
 
@@ -18,19 +19,19 @@ including persistent named commands.
   USB `045C:0132`, sold under several names across the Ocrustar family.</em>
 </p>
 
-## The finding
+## The key finding
 
-The dongle speaks iAP2, not raw USB, and that distinction is the whole problem.
+On iOS the dongle communicates over iAP2, not raw USB. That difference is what
+makes the protocol work or fail.
 
-The Android app fragments its payload into 62-byte chunks and appends checksum
-bytes, because on Android it is talking to the device over raw USB and has to do
-its own transport framing. Reproducing that on iOS **breaks it**. Over an
-`EASession` the complete application frame must be written contiguously and iOS
-performs the iAP2 packetization itself. Copying the Android framing means
-packetizing something that is already packetized.
+The Android app splits its payload into 62-byte chunks and adds checksum bytes.
+It has to, because on Android it talks to the device over raw USB and must
+handle the transport framing itself.
 
-That one sentence is the difference between a dongle that ignores you and a
-dongle that works.
+On iOS you must not do this. Over an `EASession`, write the complete
+application frame in one piece and let iOS handle the iAP2 packetization. If you
+copy the Android framing, you are packetizing data that iOS is about to
+packetize again, and the dongle ignores it.
 
 ## What is in here
 
@@ -41,25 +42,26 @@ dongle that works.
 | [`app/Core.swift`](app/IRDongleLab/Core.swift) | Session handling, frame construction, Keychain-backed key storage. |
 | [`app/REMOTE_EXPORT_FORMAT.md`](app/REMOTE_EXPORT_FORMAT.md) | The on-disk format for a saved remote. |
 | [`docs/irdongle_diagnostics.log`](docs/irdongle_diagnostics.log) | A real session capture, kept as evidence for the claims in the write-up. |
-| `app/deploy.sh` | Paranoid build, install and launch over the network via `devicectl`. Stops at the first failure and says what broke. |
+| `app/deploy.sh` | Builds, installs and launches the app on a device over the network using `devicectl`. Stops at the first failure and reports what went wrong. |
 
 ## How the protocol was worked out
 
-The vendor's Android app was the reference. Its APK
-(`Ocrustar remote control 7.2.6`, obtained from APKPure) was decompiled and read
-to understand the frame layout and the command set, then every conclusion was
-checked against the physical device from the iOS side.
+The vendor's Android app was the reference. Its APK (`Ocrustar remote control
+7.2.6`, downloaded from APKPure) was decompiled and read to work out the frame
+layout and the command set. Every conclusion was then tested against the real
+device from the iOS side.
 
 **The APK and the decompiled vendor sources are not in this repository.** They
 are not mine to redistribute. What is here is the protocol description written
 from the analysis, and original code that implements it. Anyone wanting to repeat
 the work can obtain the same APK themselves.
 
-Bench verification used an Apple Studio Display camera (IR shows as faint purple)
-and an Arduino with a KY-022 receiver for raw timing dumps, because "did it
-actually emit anything" is otherwise unanswerable.
+Infrared light is invisible, so two tools were used to confirm the dongle was
+actually transmitting: an Apple Studio Display camera, which shows infrared as
+a faint purple glow, and an Arduino with a KY-022 receiver that prints the raw
+pulse timings.
 
-## The part that does not work well
+## A feature that does not work well
 
 The app has an optional feature that photographs a physical remote and asks
 Gemini to find the buttons, so a learned code can be labelled without typing.
@@ -72,10 +74,9 @@ Here is what the detector actually returned on a real photo:
   <em>Five real buttons. Nine crops of the desk.</em>
 </p>
 
-It finds the glyphs, but it also finds buttons in the timber the remote is
-sitting on, with no less confidence. Kept in because a contact sheet of the
-failure mode says more about where this sits than a hand-picked success case
-would, and because the rest of the app does not depend on it.
+It finds the button symbols, but it is just as confident about the wood grain
+of the desk underneath. This is included so you can see how well the feature
+actually works. The rest of the app does not depend on it.
 
 ## Building it
 
@@ -84,20 +85,19 @@ cd app
 DEVICE_UUID=<your device UUID> ./deploy.sh
 ```
 
-Set `DEVELOPMENT_TEAM` in `IRDongleLab.xcodeproj/project.pbxproj` to your own
-Apple team ID first; it ships as `REPLACEME`. The device UUID likewise ships as a
-placeholder. Nothing in this repo will build against my signing identity, by
-design.
+Before building, set `DEVELOPMENT_TEAM` in
+`IRDongleLab.xcodeproj/project.pbxproj` to your own Apple team ID. It is set to
+`REPLACEME` in this repo. The device UUID is a placeholder for the same reason.
 
-The optional remote-photo-to-buttons feature calls Gemini and needs an API key,
-which the app stores in the Keychain. No key is committed here, and the app runs
-fine without one.
+The optional photo-to-buttons feature calls the Gemini API and needs an API key.
+The app stores that key in the iOS Keychain. No key is included in this repo,
+and the app works without one.
 
 ## Rights
 
-Original work published for reference: the write-up, IRDongleLab and the scripts.
+The write-up, IRDongleLab and the scripts are original work, published for
+reference.
 
-The device, its firmware, the vendor applications and the Ocrustar and ELKSMART
-names belong to their owners. Nothing vendor-supplied is redistributed here. This
-was a personal interoperability exercise on hardware I bought, to make it work
-with software I control.
+The device, its firmware, the vendor applications, and the Ocrustar and ELKSMART
+names belong to their owners. No vendor files are included here. This was a
+personal project to make hardware I bought work with software I control.
