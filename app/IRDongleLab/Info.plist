@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Take one reference photo of each physical remote for button organization and future automatic button-name extraction.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Listen for short spoken remote-control commands while hands-free mode is enabled.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Recognize saved IR button names so spoken commands can operate the selected remote.</string>
+	<key>UISupportedExternalAccessoryProtocols</key>
+	<array>
+		<string>com.OCRUSTAR.protocol</string>
+	</array>
+</dict>
+</plist>
